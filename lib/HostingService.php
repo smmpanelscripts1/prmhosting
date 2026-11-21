@@ -2,6 +2,8 @@
 
 namespace PrmHosting;
 
+require_once __DIR__ . '/EdgeRouter.php';
+
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Pterodactyl\Models\DatabaseHost;
@@ -79,6 +81,25 @@ class HostingService
             // Wings offline — still return env snapshot.
         }
 
+        $domCfg = EdgeRouter::resolveDomains($server);
+
+        $mail = ['available' => false, 'active' => false];
+        try {
+            $mailLib = '/blueprint_extensions/prmmail/lib/Settings.php';
+            if (!class_exists(\PrmMail\Settings::class) && is_file($mailLib)) {
+                require_once $mailLib;
+            }
+            if (class_exists(\PrmMail\Settings::class)) {
+                $mail = [
+                    'available' => true,
+                    'active' => \PrmMail\Settings::isActive(),
+                    'mode' => \PrmMail\Settings::get()['mode'] ?? 'relay',
+                ];
+            }
+        } catch (Throwable $e) {
+            $mail = ['available' => false, 'active' => false];
+        }
+
         return [
             'server' => [
                 'id' => $server->id,
@@ -93,7 +114,11 @@ class HostingService
             'cron_enabled' => in_array((string) ($env['CRON_STATUS'] ?? '0'), ['1', 'true'], true),
             'cron_file' => (string) ($env['CRON_CONFIG_FILE'] ?? '/home/container/crontab'),
             'domain' => $domain,
+            'aliases' => $domCfg['aliases'],
+            'auto_www' => $domCfg['auto_www'],
+            'hosts' => EdgeRouter::expandHosts($domain, $domCfg['aliases'], $domCfg['auto_www']),
             'ssl' => $ssl,
+            'mail' => $mail,
             'limits' => [
                 'memory' => (int) $server->memory,
                 'disk' => (int) $server->disk,
@@ -106,8 +131,16 @@ class HostingService
         ];
     }
 
-    public static function setDomain(Server $server, string $domain, string $email = ''): array
-    {
+    /**
+     * @param list<string>|string|null $aliases
+     */
+    public static function setDomain(
+        Server $server,
+        string $domain,
+        string $email = '',
+        array|string|null $aliases = null,
+        ?bool $autoWww = null
+    ): array {
         $domain = strtolower(trim($domain));
         self::setEnv($server, 'CERTBOT_DOMAIN', $domain);
         self::setEnv($server, 'PRIMARY_DOMAIN', $domain);
@@ -115,13 +148,43 @@ class HostingService
             self::setEnv($server, 'CERTBOT_EMAIL', $email);
         }
         self::setEnv($server, 'CERTBOT_STATUS', '1');
+
+        $slug = 's' . preg_replace('/[^a-zA-Z0-9_-]/', '', $server->uuidShort);
+        $prev = EdgeRouter::getDomainConfig($slug);
+        $aliasList = $aliases === null
+            ? EdgeRouter::parseAliasList($prev['aliases'] ?? [])
+            : EdgeRouter::parseAliasList($aliases);
+        $aliasList = array_values(array_filter($aliasList, static fn ($a) => $a !== $domain));
+        $www = $autoWww === null
+            ? (array_key_exists('auto_www', $prev) ? (bool) $prev['auto_www'] : true)
+            : $autoWww;
+
+        EdgeRouter::putDomainConfig($slug, [
+            'primary' => $domain,
+            'aliases' => $aliasList,
+            'auto_www' => $www,
+            'updated_at' => time(),
+        ]);
+
         self::writeMeta($server, [
             'domain' => $domain,
+            'aliases' => $aliasList,
+            'auto_www' => $www,
             'email' => $email,
             'updated_at' => time(),
         ]);
 
-        return self::stack($server->fresh(['variables']));
+        $fresh = $server->fresh(['variables', 'allocation']);
+        $edge = [];
+        try {
+            $edge = EdgeRouter::syncServer($fresh);
+        } catch (Throwable $e) {
+            $edge = ['ok' => false, 'error' => $e->getMessage()];
+        }
+        $stack = self::stack($fresh);
+        $stack['edge'] = $edge;
+
+        return $stack;
     }
 
     public static function requestSsl(Server $server, bool $force = false): array

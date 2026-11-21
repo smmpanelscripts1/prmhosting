@@ -9,6 +9,8 @@ if (!is_dir($lib)) {
     $lib = dirname(__DIR__) . '/lib';
 }
 require_once $lib . '/Settings.php';
+require_once $lib . '/EdgeRouter.php';
+require_once $lib . '/HostingService.php';
 
 Route::middleware([AdminAuthenticate::class])->group(function () {
     Route::post('/admin/save', function (Request $request) {
@@ -31,6 +33,25 @@ Route::middleware([AdminAuthenticate::class])->group(function () {
         \PrmHosting\Settings::put($cfg);
 
         return redirect('/admin/extensions/prmhosting')->with('success', 'Hosting ayarları kaydedildi.');
+    });
+
+    Route::post('/admin/edge/rebuild', function () {
+        $result = \PrmHosting\EdgeRouter::rebuildAll();
+
+        return redirect('/admin/extensions/prmhosting')->with(
+            'success',
+            'Edge rebuild: ' . (int) ($result['synced'] ?? 0) . ' vhost, atlanan ' . (int) ($result['skipped'] ?? 0)
+        );
+    });
+
+    Route::post('/admin/edge/delete', function (Request $request) {
+        $slug = (string) $request->input('slug', '');
+        $ok = \PrmHosting\EdgeRouter::deleteBySlug($slug);
+
+        return redirect('/admin/extensions/prmhosting')->with(
+            $ok ? 'success' : 'error',
+            $ok ? ('Vhost silindi: ' . $slug) : 'Vhost bulunamadı'
+        );
     });
 });
 

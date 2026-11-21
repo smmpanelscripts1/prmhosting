@@ -10,6 +10,7 @@ if (!is_dir($lib)) {
     $lib = dirname(__DIR__) . '/lib';
 }
 require_once $lib . '/Settings.php';
+require_once $lib . '/EdgeRouter.php';
 require_once $lib . '/HostingService.php';
 require_once $lib . '/LogBrowser.php';
 require_once $lib . '/ComposerManager.php';
@@ -21,21 +22,62 @@ Route::middleware([AuthenticateServerAccess::class])->group(function () {
 
     Route::get('/servers/{server}/hosting/domains', function (Server $server) {
         $stack = \PrmHosting\HostingService::stack($server);
+        $edge = null;
+        try {
+            $edge = \PrmHosting\EdgeRouter::status();
+            $sync = \PrmHosting\EdgeRouter::syncServer($server->loadMissing(['allocation']));
+        } catch (\Throwable $e) {
+            $sync = ['ok' => false, 'error' => $e->getMessage()];
+        }
 
         return response()->json([
             'primary' => $stack['domain'],
+            'aliases' => $stack['aliases'] ?? [],
+            'auto_www' => $stack['auto_www'] ?? true,
+            'hosts' => $stack['hosts'] ?? [],
             'ssl' => $stack['ssl'],
+            'edge' => $edge,
+            'edge_sync' => $sync,
         ]);
+    });
+
+    Route::get('/servers/{server}/hosting/edge', function (Server $server) {
+        try {
+            return response()->json([
+                'status' => \PrmHosting\EdgeRouter::status(),
+                'sync' => \PrmHosting\EdgeRouter::syncServer($server->loadMissing(['allocation'])),
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    });
+
+    Route::post('/servers/{server}/hosting/edge/rebuild', function () {
+        try {
+            return response()->json(\PrmHosting\EdgeRouter::rebuildAll());
+        } catch (\Throwable $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
     });
 
     Route::post('/servers/{server}/hosting/domains', function (Request $request, Server $server) {
         $domain = trim((string) $request->input('domain', ''));
         $email = trim((string) $request->input('email', ''));
-        if ($domain === '' || !preg_match('/^[a-z0-9.-]+\.[a-z]{2,}$/i', $domain)) {
+        if ($domain === '' || !\PrmHosting\EdgeRouter::validHost($domain)) {
             return response()->json(['error' => 'Geçerli bir domain girin.'], 422);
         }
+        $aliases = $request->has('aliases')
+            ? $request->input('aliases')
+            : null;
+        $autoWww = $request->has('auto_www') ? $request->boolean('auto_www') : null;
         try {
-            $stack = \PrmHosting\HostingService::setDomain($server, $domain, $email);
+            $stack = \PrmHosting\HostingService::setDomain($server, $domain, $email, $aliases, $autoWww);
+            if (isset($stack['edge']['ok']) && $stack['edge']['ok'] === false) {
+                return response()->json([
+                    'error' => $stack['edge']['error'] ?? 'Edge sync başarısız',
+                    'stack' => $stack,
+                ], 422);
+            }
 
             return response()->json(['ok' => true, 'stack' => $stack]);
         } catch (\Throwable $e) {

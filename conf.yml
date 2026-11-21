@@ -1,9 +1,9 @@
 info:
   name: "PRM Hosting"
   identifier: "prmhosting"
-  description: "Plesk-benzeri hosting köprüsü: domain/SSL, WordPress+DB, cron, site firewall, log browser, PHP Composer, stack status."
+  description: "Plesk-benzeri hosting köprüsü: domain/SSL, edge nginx Host→port, WordPress+DB, cron, site firewall, log browser, PHP Composer."
   flags: ""
-  version: "1.4.3"
+  version: "1.5.2"
   target: "beta-2026-08"
   author: "Peto"
   icon: ""

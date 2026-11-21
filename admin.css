@@ -1,9 +1,160 @@
-.prmhosting-admin .card {
-  border: 1px solid #dbe3ef;
-  border-radius: 8px;
-  margin-bottom: 1rem;
+/* Dark Ptero admin theme — do not use light code/chip backgrounds. */
+
+.prmhosting-admin {
+  margin-top: 4px;
+  color: #d1d5db;
 }
-.prmhosting-admin textarea {
+
+.prmhosting-admin .box {
+  margin-bottom: 18px;
+  background: #1f2937;
+  border: 1px solid #374151;
+  border-top-color: #3c8dbc;
+  box-shadow: none;
+}
+
+.prmhosting-admin .box.box-default {
+  border-top-color: #6b7280;
+}
+
+.prmhosting-admin .box-header {
+  color: #f3f4f6;
+  background: transparent;
+  border-bottom-color: #374151;
+}
+
+.prmhosting-admin .box-title {
+  color: #f9fafb !important;
+  font-size: 16px;
+}
+
+.prmhosting-admin .box-body {
+  background: transparent;
+  color: #d1d5db;
+}
+
+.prmhosting-admin .box-body > .text-muted,
+.prmhosting-admin .text-muted {
+  color: #9ca3af !important;
+}
+
+.prmhosting-admin .meta-row {
+  margin-bottom: 14px;
+  font-size: 13px;
+  color: #d1d5db;
+}
+
+.prmhosting-admin .meta-row strong {
+  color: #e5e7eb;
+  margin-right: 6px;
+}
+
+.prmhosting-admin code,
+.prmhosting-admin .mono-chip {
+  display: inline-block;
+  background: #111827 !important;
+  color: #93c5fd !important;
+  border: 1px solid #4b5563;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: normal;
+  word-break: break-all;
+}
+
+.prmhosting-admin .toolbar {
+  margin-bottom: 14px;
+}
+
+.prmhosting-admin .toolbar form,
+.prmhosting-admin .toolbar a {
+  display: inline-block;
+  margin-right: 6px;
+  margin-bottom: 6px;
+}
+
+.prmhosting-admin .table {
+  background: transparent;
+  color: #e5e7eb;
+  border-color: #374151;
+}
+
+.prmhosting-admin .table > thead > tr > th {
+  white-space: nowrap;
+  border-bottom-color: #4b5563 !important;
+  color: #9ca3af;
+  background: #111827;
+}
+
+.prmhosting-admin .table > tbody > tr > td {
+  border-top-color: #374151 !important;
+  background: transparent;
+  color: #e5e7eb;
+}
+
+.prmhosting-admin .table-striped > tbody > tr:nth-of-type(odd) {
+  background-color: rgba(255, 255, 255, 0.03);
+}
+
+.prmhosting-admin .table-striped > tbody > tr:nth-of-type(odd) > td {
+  background-color: transparent;
+}
+
+.prmhosting-admin .table td,
+.prmhosting-admin .table th {
+  vertical-align: middle !important;
+}
+
+.prmhosting-admin .alert-info {
+  background: #1e3a5f;
+  border-color: #1d4ed8;
+  color: #bfdbfe;
+}
+
+.prmhosting-admin pre.edge-conf {
+  background: #0b1220;
+  color: #e5e7eb;
+  border: 1px solid #374151;
+  border-radius: 4px;
+  padding: 12px;
+  max-height: 280px;
+  overflow: auto;
+  white-space: pre-wrap;
+  font-size: 12px;
+  margin: 0;
+}
+
+.prmhosting-admin .form-group label,
+.prmhosting-admin label {
+  color: #d1d5db;
+  font-weight: 600;
+}
+
+.prmhosting-admin .form-control {
+  background: #111827 !important;
+  border-color: #4b5563 !important;
+  color: #f3f4f6 !important;
+  box-shadow: none !important;
+}
+
+.prmhosting-admin .form-control:focus {
+  border-color: #3b82f6 !important;
+}
+
+.prmhosting-admin textarea.form-control {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 12px;
+}
+
+.prmhosting-admin .btn-xs {
+  margin-left: 2px;
+}
+
+.prmhosting-admin .label-success {
+  background-color: #16a34a !important;
+}
+
+.prmhosting-admin .label-danger {
+  background-color: #dc2626 !important;
 }
