@@ -133,8 +133,8 @@ export default () => {
 
             <div css={tw`flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-4`}>
                 <p css={tw`text-sm text-neutral-300 m-0`}>
-                    `/www` Composer. Yükle/Güncelle Restart’ta egg ile çalışır. Klasik WordPress’te composer.json
-                    olmaz.
+                    Composer (/www veya Laravel kökü). Yükle/Güncelle Restart’ta egg ile çalışır. Klasik
+                    WordPress’te composer.json olmaz.
                 </p>
                 <Button onClick={load} disabled={busy || loading} css={tw`flex-shrink-0`}>
                     Yeniden tara
@@ -400,8 +400,9 @@ export default () => {
                                                 'Paket listesi boş — Yükle ile kur veya lock oluştur.'
                                             ) : (
                                                 <>
-                                                    Bu sitede <code>/www/composer.json</code> yok (WordPress’te
-                                                    normal). Laravel vb. için düzenle veya Require ile oluştur.
+                                                    Bu sitede composer.json yok (WordPress’te normal). Laravel
+                                                    kökünde veya <code>/www</code> altında aranır — düzenle veya
+                                                    Require ile oluştur.
                                                 </>
                                             )}
                                         </td>

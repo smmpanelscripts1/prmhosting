@@ -23,8 +23,10 @@ class ComposerManager
         $mode = (($meta['mode'] ?? '') === 'development') ? 'development' : 'production';
         $enabled = in_array((string) ($env['COMPOSER_STATUS'] ?? '1'), ['1', 'true', 'True'], true);
 
-        $composerJson = self::readJson($server, self::WWW . '/composer.json');
-        $composerLock = self::readJson($server, self::WWW . '/composer.lock');
+        $project = self::resolveProject($server);
+        $composerJson = $project['json'];
+        $composerLock = $project['lock'];
+        $projectDir = $project['dir'];
         $job = self::readJson($server, self::JOB);
         $last = self::readJson($server, self::STATUS);
 
@@ -35,7 +37,7 @@ class ComposerManager
         return [
             'enabled' => $enabled,
             'mode' => $mode,
-            'www_dir' => self::WWW,
+            'www_dir' => $projectDir === '' ? '/' : $projectDir,
             'has_composer_json' => is_array($composerJson),
             'has_composer_lock' => is_array($composerLock),
             'composer_json' => $composerJson,
@@ -79,7 +81,20 @@ class ComposerManager
         if (!is_array($json)) {
             throw new \InvalidArgumentException('composer.json dizi olmalı');
         }
-        self::writeJson($server, self::WWW . '/composer.json', $json);
+        $project = self::resolveProject($server);
+        $dir = $project['dir'];
+        // If neither exists yet, prefer volume root when Laravel artisan is present, else /www
+        if (!is_array($project['json'])) {
+            $hasArtisan = false;
+            try {
+                app(\Pterodactyl\Repositories\Wings\DaemonFileRepository::class)->setServer($server)->getContent('/artisan', 64);
+                $hasArtisan = true;
+            } catch (\Throwable $e) {
+                $hasArtisan = false;
+            }
+            $dir = $hasArtisan ? '' : self::WWW;
+        }
+        self::writeJson($server, ($dir === '' ? '' : $dir) . '/composer.json', $json);
 
         return self::status($server);
     }
@@ -234,6 +249,34 @@ class ComposerManager
         unset($pkg);
 
         return $packages;
+    }
+
+
+    /**
+     * Resolve Composer project directory.
+     * - /www/composer.json (classic egg / WP-adjacent PHP apps)
+     * - /composer.json (Laravel root with www -> public)
+     */
+    private static function resolveProject(Server $server): array
+    {
+        $wwwJson = self::readJson($server, self::WWW . '/composer.json');
+        if (is_array($wwwJson)) {
+            return [
+                'dir' => self::WWW,
+                'json' => $wwwJson,
+                'lock' => self::readJson($server, self::WWW . '/composer.lock'),
+            ];
+        }
+        $rootJson = self::readJson($server, '/composer.json');
+        if (is_array($rootJson)) {
+            return [
+                'dir' => '',
+                'json' => $rootJson,
+                'lock' => self::readJson($server, '/composer.lock'),
+            ];
+        }
+
+        return ['dir' => self::WWW, 'json' => null, 'lock' => null];
     }
 
     private static function readJson(Server $server, string $path): ?array
