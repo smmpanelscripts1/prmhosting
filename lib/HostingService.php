@@ -215,16 +215,34 @@ class HostingService
         $path = (string) ($env['CRON_CONFIG_FILE'] ?? '/home/container/crontab');
         $path = self::normalizePath($path);
         $content = '';
+        $exists = false;
         try {
-            $content = app(DaemonFileRepository::class)->setServer($server)->getContent($path, 256000);
+            $content = (string) app(DaemonFileRepository::class)->setServer($server)->getContent($path, 256000);
+            $exists = true;
         } catch (Throwable $e) {
             $content = '';
         }
 
+        $manual = self::getCronManualStatus($server);
+        $logTail = '';
+        try {
+            $logTail = (string) app(DaemonFileRepository::class)->setServer($server)->getContent('/logs/cron.log', 48000);
+            if (strlen($logTail) > 12000) {
+                $logTail = substr($logTail, -12000);
+            }
+        } catch (Throwable $e) {
+            $logTail = '';
+        }
+
         return [
             'path' => $path,
+            'exists' => $exists,
             'enabled' => in_array((string) ($env['CRON_STATUS'] ?? '0'), ['1', 'true'], true),
             'content' => $content,
+            'lines' => self::parseCronLines($content),
+            'manual' => $manual,
+            'log_tail' => $logTail,
+            'note' => 'Nginx egg crontab — panel Schedules ile aynı şey değil.',
         ];
     }
 
@@ -237,6 +255,146 @@ class HostingService
         self::setEnv($server, 'CRON_CONFIG_FILE', $path);
 
         return self::getCron($server->fresh(['variables']));
+    }
+
+    /**
+     * @return list<array{index:int,type:string,raw:string,minute?:string,hour?:string,dom?:string,month?:string,dow?:string,command?:string}>
+     */
+    public static function parseCronLines(string $content): array
+    {
+        $out = [];
+        $rows = preg_split("/\r\n|\n|\r/", $content) ?: [];
+        foreach ($rows as $i => $raw) {
+            $trim = trim($raw);
+            if ($trim === '') {
+                $out[] = ['index' => $i, 'type' => 'empty', 'raw' => $raw];
+                continue;
+            }
+            if (str_starts_with($trim, '#')) {
+                $out[] = ['index' => $i, 'type' => 'comment', 'raw' => $raw];
+                continue;
+            }
+            $parts = preg_split('/\s+/', $trim, 6);
+            if (!is_array($parts) || count($parts) < 6) {
+                $out[] = ['index' => $i, 'type' => 'invalid', 'raw' => $raw];
+                continue;
+            }
+            $out[] = [
+                'index' => $i,
+                'type' => 'job',
+                'raw' => $raw,
+                'minute' => $parts[0],
+                'hour' => $parts[1],
+                'dom' => $parts[2],
+                'month' => $parts[3],
+                'dow' => $parts[4],
+                'command' => $parts[5],
+            ];
+        }
+
+        return $out;
+    }
+
+    /**
+     * Queue a one-shot cron command (egg cron-engine picks up .prmhosting/cron-manual.req).
+     *
+     * @return array{ok:bool,run_id:string,command:string,status:string,hint?:string}
+     */
+    public static function runCronNow(Server $server, ?int $lineIndex = null, ?string $command = null): array
+    {
+        $cron = self::getCron($server);
+        $cmd = trim((string) $command);
+        if ($cmd === '' && $lineIndex !== null) {
+            foreach ($cron['lines'] as $line) {
+                if ((int) ($line['index'] ?? -1) === $lineIndex && ($line['type'] ?? '') === 'job') {
+                    $cmd = (string) ($line['command'] ?? '');
+                    break;
+                }
+            }
+        }
+        if ($cmd === '') {
+            throw new \InvalidArgumentException('Çalıştırılacak cron komutu yok.');
+        }
+        if (preg_match('/(^|\s)(rm\s+-rf\s+\/\s*$|dd\s+if=|mkfs\.|:\(\)\{)/', $cmd)) {
+            throw new \InvalidArgumentException('Komut güvenlik kontrolünden geçmedi.');
+        }
+
+        $runId = bin2hex(random_bytes(8));
+        try {
+            $files = app(DaemonFileRepository::class)->setServer($server);
+            try {
+                $files->createDirectory('/.prmhosting', '/');
+            } catch (Throwable $e) {
+            }
+            try {
+                $files->createDirectory('/logs', '/');
+            } catch (Throwable $e) {
+            }
+        } catch (Throwable $e) {
+        }
+
+        self::writeFile($server, '/.prmhosting/cron-manual.status', "queued\n");
+        self::writeFile($server, '/.prmhosting/cron-manual.out', '');
+        self::writeFile($server, '/.prmhosting/cron-manual.req', $cmd . "\n");
+
+        // Best-effort console kick: runs only if .req still present (cron-engine may consume first).
+        $hint = 'Cron motoru ~2 sn içinde alır (CRON_STATUS=1 ve güncel cron-engine).';
+        try {
+            $wrapper = 'mkdir -p /home/container/.prmhosting /home/container/logs; '
+                . 'if [ -f /home/container/.prmhosting/cron-manual.req ]; then '
+                . 'CMD=$(cat /home/container/.prmhosting/cron-manual.req); rm -f /home/container/.prmhosting/cron-manual.req; '
+                . 'echo running > /home/container/.prmhosting/cron-manual.status; '
+                . '{ echo "===== manual run $(date "+%Y-%m-%d %H:%M:%S") ====="; echo "$ $CMD"; } > /home/container/.prmhosting/cron-manual.out; '
+                . '/bin/bash -c "$CMD" >> /home/container/.prmhosting/cron-manual.out 2>&1; '
+                . 'RC=$?; echo exit:$RC >> /home/container/.prmhosting/cron-manual.out; '
+                . 'if [ $RC -eq 0 ]; then echo done:$RC > /home/container/.prmhosting/cron-manual.status; else echo error:$RC > /home/container/.prmhosting/cron-manual.status; fi; '
+                . 'fi';
+            app(\Pterodactyl\Repositories\Wings\DaemonCommandRepository::class)->setServer($server)->send($wrapper);
+            $hint = 'Komut kuyruğa alındı; çıktı birkaç saniye içinde gelir.';
+        } catch (Throwable $e) {
+            $hint = 'Dosya tetikleyicisi yazıldı (cron-engine). Console gönderilemedi: ' . $e->getMessage();
+        }
+
+        return [
+            'ok' => true,
+            'run_id' => $runId,
+            'command' => $cmd,
+            'status' => 'queued',
+            'hint' => $hint,
+        ];
+    }
+
+    /**
+     * @return array{status:string,output:string,exit_code:?int}
+     */
+    public static function getCronManualStatus(Server $server): array
+    {
+        $status = 'idle';
+        $output = '';
+        $exit = null;
+        $files = app(DaemonFileRepository::class)->setServer($server);
+        try {
+            $status = trim((string) $files->getContent('/.prmhosting/cron-manual.status', 4096));
+        } catch (Throwable $e) {
+            $status = 'idle';
+        }
+        try {
+            $output = (string) $files->getContent('/.prmhosting/cron-manual.out', 200000);
+            if (strlen($output) > 50000) {
+                $output = substr($output, -50000);
+            }
+        } catch (Throwable $e) {
+            $output = '';
+        }
+        if (preg_match('/^(?:done|error):(\d+)/', $status, $m)) {
+            $exit = (int) $m[1];
+        }
+
+        return [
+            'status' => $status !== '' ? $status : 'idle',
+            'output' => $output,
+            'exit_code' => $exit,
+        ];
     }
 
     public static function firewallDefaults(): array

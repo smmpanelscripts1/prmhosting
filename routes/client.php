@@ -150,6 +150,30 @@ Route::middleware([AuthenticateServerAccess::class])->group(function () {
         }
     });
 
+    Route::post('/servers/{server}/hosting/cron/run', function (Request $request, Server $server) {
+        $line = $request->input('line');
+        $lineIndex = is_numeric($line) ? (int) $line : null;
+        $command = $request->input('command');
+        $command = is_string($command) ? $command : null;
+        try {
+            $run = \PrmHosting\HostingService::runCronNow($server, $lineIndex, $command);
+
+            return response()->json($run);
+        } catch (\InvalidArgumentException $e) {
+            return response()->json(['error' => $e->getMessage()], 422);
+        } catch (\Throwable $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    });
+
+    Route::get('/servers/{server}/hosting/cron/status', function (Server $server) {
+        try {
+            return response()->json(\PrmHosting\HostingService::getCronManualStatus($server));
+        } catch (\Throwable $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    });
+
     Route::get('/servers/{server}/hosting/firewall', function (Server $server) {
         try {
             return response()->json(\PrmHosting\HostingService::getFirewall($server));
