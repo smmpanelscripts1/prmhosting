@@ -44,23 +44,19 @@ export default () => {
     const [busy, setBusy] = useState(false);
     const [enabled, setEnabled] = useState(false);
     const [content, setContent] = useState('');
-    const [path, setPath] = useState('/crontab');
     const [exists, setExists] = useState(false);
     const [lines, setLines] = useState<CronLine[]>([]);
     const [logTail, setLogTail] = useState('');
     const [manual, setManual] = useState<ManualStatus>({ status: 'idle', output: '' });
-    const [note, setNote] = useState('');
     const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
     const apply = useCallback((data: CronPayload) => {
         setEnabled(!!data.enabled);
         setContent(data.content || '');
-        setPath(data.path || '/crontab');
         setExists(!!data.exists);
         setLines(data.lines || []);
         setLogTail(data.log_tail || '');
         setManual(data.manual || { status: 'idle', output: '' });
-        setNote(data.note || '');
     }, []);
 
     const load = useCallback(() => {
@@ -104,7 +100,7 @@ export default () => {
                                 key: 'prm-hosting-cron',
                                 type: 'warning',
                                 message:
-                                    'Zaman aşımı — cron-engine çalışıyor mu? CRON_STATUS=1 ve sunucu online olmalı.',
+                                    'Zaman aşımı. Sunucunun çalıştığından emin olun.',
                             });
                         }
                         load();
@@ -130,8 +126,8 @@ export default () => {
                     key: 'prm-hosting-cron',
                     type: 'success',
                     message: enabled
-                        ? 'Crontab kaydedildi. CRON_STATUS açıldı (egg restart gerekebilir).'
-                        : 'Crontab kaydedildi. Cron kapalı.',
+                        ? 'Zamanlanmış görevler kaydedildi.'
+                        : 'Zamanlanmış görevler kaydedildi. Cron kapalı.',
                 });
             })
             .catch((error) => clearAndAddHttpError({ key: 'prm-hosting-cron', error }))
@@ -173,20 +169,16 @@ export default () => {
     return (
         <ServerContentBlock title={'Hosting Cron'}>
             <FlashMessageRender byKey={'prm-hosting-cron'} css={tw`mb-4`} />
-            <p css={tw`text-sm text-neutral-300 mb-4`}>
-                Nginx egg <code>crontab</code> dosyası. Panel <strong>Schedules</strong> ile karıştırma — bu container
-                içi cron.
-                {note ? ` ${note}` : ''}
-            </p>
+            <p css={tw`text-sm text-neutral-300 mb-4`}>Sunucu zamanlanmış görevlerini yönetin.</p>
 
             <div css={tw`bg-neutral-700 rounded p-4 mb-4 space-y-3`}>
                 <div css={tw`flex flex-wrap items-center gap-3 text-sm`}>
                     <label css={tw`flex items-center gap-2 text-neutral-100 cursor-pointer`}>
                         <input type={'checkbox'} checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
-                        CRON_STATUS açık
+                        Zamanlayıcı açık
                     </label>
-                    <span css={tw`text-neutral-400 font-mono text-xs`}>
-                        {path} {exists ? '(var)' : '(yok — kaydedince oluşur)'}
+                    <span css={tw`text-neutral-400 text-xs`}>
+                        {exists ? 'Dosya mevcut' : 'Henüz kayıt yok'}
                     </span>
                 </div>
 

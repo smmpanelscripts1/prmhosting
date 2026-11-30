@@ -202,7 +202,7 @@ class HostingService
             'action' => $force ? 'renew' : 'issue',
             'domain' => $domain,
             'requested_at' => time(),
-            'note' => 'Restart server to apply Certbot module (egg).',
+            'note' => 'Değişikliklerin uygulanması için sunucuyu yeniden başlatın.',
         ];
         self::writeFile($server, '/.prmhosting/ssl-status.json', json_encode($payload, JSON_PRETTY_PRINT));
 
@@ -242,7 +242,7 @@ class HostingService
             'lines' => self::parseCronLines($content),
             'manual' => $manual,
             'log_tail' => $logTail,
-            'note' => 'Nginx egg crontab — panel Schedules ile aynı şey değil.',
+            'note' => '',
         ];
     }
 
@@ -338,7 +338,7 @@ class HostingService
         self::writeFile($server, '/.prmhosting/cron-manual.req', $cmd . "\n");
 
         // Best-effort console kick: runs only if .req still present (cron-engine may consume first).
-        $hint = 'Cron motoru ~2 sn içinde alır (CRON_STATUS=1 ve güncel cron-engine).';
+        $hint = 'Komut kuyruğa alındı.';
         try {
             $wrapper = 'mkdir -p /home/container/.prmhosting /home/container/logs; '
                 . 'if [ -f /home/container/.prmhosting/cron-manual.req ]; then '
@@ -350,9 +350,9 @@ class HostingService
                 . 'if [ $RC -eq 0 ]; then echo done:$RC > /home/container/.prmhosting/cron-manual.status; else echo error:$RC > /home/container/.prmhosting/cron-manual.status; fi; '
                 . 'fi';
             app(\Pterodactyl\Repositories\Wings\DaemonCommandRepository::class)->setServer($server)->send($wrapper);
-            $hint = 'Komut kuyruğa alındı; çıktı birkaç saniye içinde gelir.';
+            $hint = 'Komut kuyruğa alındı.';
         } catch (Throwable $e) {
-            $hint = 'Dosya tetikleyicisi yazıldı (cron-engine). Console gönderilemedi: ' . $e->getMessage();
+            $hint = 'Komut kaydedildi. Çıktı kısa süre içinde görünebilir.';
         }
 
         return [
@@ -406,7 +406,7 @@ class HostingService
             'snippet' => '/nginx/snippets/prm-firewall.conf',
             'meta' => '/.prmhosting/firewall.json',
             'updated_at' => 0,
-            'note' => 'Nginx allow/deny — host SecGuard firewall ile karıştırma.',
+            'note' => '',
         ];
     }
 
@@ -514,7 +514,7 @@ class HostingService
 
         $out = self::getFirewall($server);
         $out['includes'] = $includes;
-        $out['restart_hint'] = 'Nginx reload için siteyi yeniden başlat (Restart).';
+        $out['restart_hint'] = 'Değişikliklerin uygulanması için sunucuyu yeniden başlatın.';
 
         return $out;
     }
@@ -626,7 +626,7 @@ class HostingService
             self::writeFile($server, '/.prmhosting/wordpress-pending.json', json_encode([
                 'pending' => true,
                 'at' => time(),
-                'hint' => 'Reinstall server or upload WP; config will be written when DB is ready.',
+                'hint' => 'WordPress kurulumu bekleniyor.',
             ], JSON_PRETTY_PRINT));
         }
 
@@ -644,8 +644,8 @@ class HostingService
             'database' => $db,
             'wp_config_written' => true,
             'note' => $hasWp
-                ? 'wp-config.php updated'
-                : 'WORDPRESS=1 set; reinstall server to fetch WP core, or upload files. Config written/pending.',
+                ? 'WordPress yapılandırması güncellendi.'
+                : 'WordPress hazırlanıyor. Sunucuyu yeniden kurmanız gerekebilir.',
         ];
     }
 

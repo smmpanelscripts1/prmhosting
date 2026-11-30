@@ -99,7 +99,7 @@ export default () => {
                 addFlash({
                     key: 'prm-hosting-composer',
                     type: 'success',
-                    message: res.restart_hint || 'İş kuyruğa alındı. Sunucuyu Restart et.',
+                    message: res.restart_hint || 'İş kuyruğa alındı. Sunucuyu yeniden başlatın.',
                 });
             })
             .catch((error) => clearAndAddHttpError({ key: 'prm-hosting-composer', error }))
@@ -116,8 +116,8 @@ export default () => {
     const modeLabel = data?.mode === 'development' ? 'Geliştirme' : 'Üretim';
     const modeHint =
         data?.mode === 'development'
-            ? 'Dev bağımlılıklar dahil kurulur.'
-            : 'Üretime hazır uygulamalar için (--no-dev).';
+            ? 'Geliştirme bağımlılıkları dahil kurulur.'
+            : 'Yalnızca üretim bağımlılıkları kurulur.';
 
     if (loading && !data) {
         return (
@@ -132,10 +132,7 @@ export default () => {
             <FlashMessageRender byKey={'prm-hosting-composer'} css={tw`mb-4`} />
 
             <div css={tw`flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-4`}>
-                <p css={tw`text-sm text-neutral-300 m-0`}>
-                    Composer (/www veya Laravel kökü). Yükle/Güncelle Restart’ta egg ile çalışır. Klasik
-                    WordPress’te composer.json olmaz.
-                </p>
+                <p css={tw`text-sm text-neutral-300 m-0`}>PHP bağımlılıklarını yönetin.</p>
                 <Button onClick={load} disabled={busy || loading} css={tw`flex-shrink-0`}>
                     Yeniden tara
                 </Button>
@@ -144,9 +141,7 @@ export default () => {
             <div css={tw`bg-neutral-700 rounded p-4 mb-4 space-y-5`}>
                 <div css={tw`flex flex-col lg:flex-row lg:items-center gap-3`}>
                     <div css={tw`lg:w-56 flex-shrink-0`}>
-                        <div css={tw`text-sm font-semibold text-neutral-100`}>
-                            Klasör: {data?.www_dir || '/www'}
-                        </div>
+                        <div css={tw`text-sm font-semibold text-neutral-100`}>Site kökü</div>
                     </div>
                     <div css={tw`flex-1 text-sm text-neutral-300`}>
                         {data?.has_composer_json ? 'composer.json bulundu' : 'composer.json yok'}
@@ -168,7 +163,7 @@ export default () => {
                                     )
                                 }
                             />
-                            COMPOSER_STATUS
+                            Composer aktif
                         </label>
                     </div>
                 </div>
@@ -201,9 +196,7 @@ export default () => {
                     <div css={tw`lg:w-56 flex-shrink-0`}>
                         <div css={tw`text-sm font-semibold text-neutral-100`}>Paket ekle / kaldır</div>
                     </div>
-                    <div css={tw`flex-1 text-sm text-neutral-300`}>
-                        vendor/package veya vendor/package:^1.0 — Restart sonrası uygulanır.
-                    </div>
+                    <div css={tw`flex-1 text-sm text-neutral-300`}>Paket adı girin (ör. vendor/package).</div>
                     <div css={tw`flex flex-wrap items-center gap-2`}>
                         <Input
                             value={requirePkg}
@@ -277,7 +270,7 @@ export default () => {
                             {data.pending_job.packages?.length
                                 ? ` (${data.pending_job.packages.join(', ')})`
                                 : ''}{' '}
-                            — Restart gerekli.
+                            — yeniden başlatma gerekli.
                         </span>
                     ) : null}
                     {data.last_status ? (
@@ -399,11 +392,7 @@ export default () => {
                                             {data?.has_composer_json ? (
                                                 'Paket listesi boş — Yükle ile kur veya lock oluştur.'
                                             ) : (
-                                                <>
-                                                    Bu sitede composer.json yok (WordPress’te normal). Laravel
-                                                    kökünde veya <code>/www</code> altında aranır — düzenle veya
-                                                    Require ile oluştur.
-                                                </>
+                                                'Bu sitede Composer yapılandırması yok.'
                                             )}
                                         </td>
                                     </tr>

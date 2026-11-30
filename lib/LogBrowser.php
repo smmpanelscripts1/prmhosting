@@ -190,7 +190,7 @@ class LogBrowser
             ],
             'entries' => $filtered,
             'count' => count($filtered),
-            'note' => 'Son ' . number_format($bytesCap / 1024, 0) . ' KB kuyruk okunur; tam arşiv için Dosyalar → /logs.',
+            'note' => '',
         ];
     }
 

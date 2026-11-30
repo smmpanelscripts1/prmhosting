@@ -216,10 +216,7 @@ export default () => {
     return (
         <ServerContentBlock title={'Günlükler'} css={tw`max-w-full`}>
             <FlashMessageRender byKey={'prm-hosting-logs'} css={tw`mb-4`} />
-            <p css={tw`text-sm text-neutral-300 mb-4`}>
-                Nginx erişim/hata, PHP-FPM ve Laravel (varsa). Kaynak: <code>/logs</code> ve{' '}
-                <code>/www/storage/logs</code>.
-            </p>
+            <p css={tw`text-sm text-neutral-300 mb-4`}>Site ve uygulama günlüklerini inceleyin.</p>
 
             <Toolbar>
                 <Button.Text onClick={() => setLive((v) => !v)} css={live ? tw`text-green-400` : undefined}>

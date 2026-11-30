@@ -1,7 +1,7 @@
 info:
   name: "PRM Hosting"
   identifier: "prmhosting"
-  description: "Plesk-benzeri hosting köprüsü: domain/SSL, edge nginx Host→port, WordPress+DB, cron, site firewall, log browser, PHP Composer."
+  description: "Domain, SSL, WordPress, zamanlanmış görevler, güvenlik duvarı, günlükler ve Composer yönetimi."
   flags: ""
   version: "1.6.0"
   target: "beta-2026-08"

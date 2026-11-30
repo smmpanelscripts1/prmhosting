@@ -77,7 +77,7 @@ export default () => {
                 addFlash({
                     key: 'prm-hosting-fw',
                     type: 'success',
-                    message: fw?.restart_hint || 'Firewall kaydedildi. Nginx için sunucuyu restart et.',
+                    message: fw?.restart_hint || 'Firewall kaydedildi. Sunucuyu yeniden başlatın.',
                 });
             })
             .catch((error) => clearAndAddHttpError({ key: 'prm-hosting-fw', error }))
@@ -95,10 +95,7 @@ export default () => {
     return (
         <ServerContentBlock title={'Site Firewall'}>
             <FlashMessageRender byKey={'prm-hosting-fw'} css={tw`mb-4`} />
-            <p css={tw`text-sm text-neutral-300 mb-4`}>
-                Bu siteye kim erişsin — nginx <code>allow</code> / <code>deny</code>. Host SSH/MySQL firewall’ı
-                SecGuard admin’dedir.
-            </p>
+            <p css={tw`text-sm text-neutral-300 mb-4`}>Bu siteye erişimi IP kurallarıyla sınırlayın.</p>
 
             <div css={tw`bg-neutral-700 rounded p-4 mb-4 space-y-4`}>
                 <label css={tw`flex items-center gap-2 text-sm text-neutral-100 cursor-pointer`}>
@@ -129,9 +126,7 @@ export default () => {
                         placeholder={'203.0.113.10\n10.0.0.0/8'}
                         onChange={(e) => setRulesText(e.target.value)}
                     />
-                    <p css={tw`text-xs text-neutral-400 mt-1`}>
-                        Whitelist boş kaydedilemez. Kayıttan sonra sunucuyu restart et.
-                    </p>
+                    <p css={tw`text-xs text-neutral-400 mt-1`}>Whitelist kullanıyorsanız en az bir IP girin.</p>
                 </div>
 
                 <p css={tw`text-xs text-neutral-400`}>{meta}</p>

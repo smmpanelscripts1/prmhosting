@@ -47,7 +47,7 @@ class ComposerManager
             'modules_env' => (string) ($env['COMPOSER_MODULES'] ?? ''),
             'pending_job' => $job,
             'last_status' => $last,
-            'note' => 'Yükle / Güncelle işi kaydedilir; nginx egg Composer modülü sunucu Restart’ta çalışır.',
+            'note' => '',
         ];
     }
 
@@ -123,7 +123,7 @@ class ComposerManager
             'action' => $action,
             'packages' => $packages,
             'queued_at' => time(),
-            'note' => 'Restart sunucuyu — egg Composer modülü işi çalıştırır.',
+            'note' => 'Değişikliklerin uygulanması için sunucuyu yeniden başlatın.',
         ];
         self::writeJson($server, self::JOB, $job);
         self::writeJson($server, self::STATUS, [
@@ -133,7 +133,7 @@ class ComposerManager
         ]);
 
         $out = self::status($server->fresh(['variables']));
-        $out['restart_hint'] = 'Composer işi kuyruğa alındı. Sunucuyu Restart et.';
+        $out['restart_hint'] = 'İş kuyruğa alındı. Sunucuyu yeniden başlatın.';
 
         return $out;
     }

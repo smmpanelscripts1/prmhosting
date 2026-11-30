@@ -176,7 +176,7 @@ class EdgeRouter
             'routes' => $vhosts,
             'count' => count($vhosts),
             'state' => is_array($state) ? $state : new \stdClass(),
-            'note' => 'Cloudflare A → makine IP:80 → Host header → allocation port (Wings).',
+            'note' => '',
         ];
     }
 

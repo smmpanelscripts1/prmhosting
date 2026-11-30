@@ -24,10 +24,7 @@
       </div>
     </div>
     <div class="box-body">
-      <p class="text-muted">
-        Cloudflare A → makine <code>:80</code> → <code>server_name</code> → Wings allocation port.
-        Domain panelden kaydedilince vhost otomatik yazılır.
-      </p>
+      <p class="text-muted">Domain yönlendirmelerini yönetin.</p>
 
       <div class="row meta-row">
         <div class="col-md-4"><strong>Conf:</strong> <code>{{ $edge['conf_dir'] ?? '—' }}</code></div>
@@ -45,7 +42,7 @@
 
       @if (empty($routes))
         <div class="alert alert-info" style="margin-bottom:0">
-          Henüz vhost yok. Bir siteye domain kaydet veya “yeniden yaz”ı çalıştır.
+          Henüz domain kaydı yok.
         </div>
       @else
         <div class="table-responsive">
@@ -107,7 +104,7 @@
       <h3 class="box-title">PRM Hosting paketleri</h3>
     </div>
     <div class="box-body">
-      <p class="text-muted">Nginx egg varsayılanları ve paket şablonları. Next panel <code>/api/hosting</code> bu değerleri kullanır.</p>
+      <p class="text-muted">Hosting paket varsayılanlarını ayarlayın.</p>
       <form method="post" action="/extensions/prmhosting/admin/save">
         @csrf
         <div class="row">
