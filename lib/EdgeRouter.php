@@ -31,6 +31,37 @@ class EdgeRouter
     }
 
     /**
+     * Unknown Host must not fall through to another site (security default).
+     * Written next to site vhosts so the edge nginx include picks it up.
+     */
+    public static function ensureDefaultDeny(): bool
+    {
+        if (!self::available()) {
+            return false;
+        }
+        $dir = self::confDir();
+        if (!is_dir($dir) && !@mkdir($dir, 0775, true) && !is_dir($dir)) {
+            return false;
+        }
+        $path = $dir . '/00-default-deny.conf';
+        $body = <<<'NGINX'
+# Managed by prmhosting EdgeRouter — unknown Host → close (no site content)
+server {
+    listen 80 default_server;
+    server_name _;
+    return 444;
+}
+
+NGINX;
+        $existing = is_file($path) ? (string) @file_get_contents($path) : '';
+        if (trim($existing) === trim($body)) {
+            return true;
+        }
+
+        return @file_put_contents($path, $body) !== false;
+    }
+
+    /**
      * @return array{ok:bool,domain:?string,aliases:list<string>,hosts:list<string>,port:?int,file:?string,error?:string,upstream?:string}
      */
     public static function syncServer(Server $server): array
@@ -41,6 +72,8 @@ class EdgeRouter
                 'port' => null, 'file' => null, 'error' => 'edge conf dir yok',
             ];
         }
+
+        self::ensureDefaultDeny();
 
         $server->loadMissing(['allocation']);
         $cfg = self::resolveDomains($server);
@@ -134,6 +167,7 @@ class EdgeRouter
      */
     public static function rebuildAll(): array
     {
+        self::ensureDefaultDeny();
         $items = [];
         $synced = 0;
         $skipped = 0;
@@ -168,10 +202,13 @@ class EdgeRouter
             $state = null;
         }
 
+        $denyFile = self::confDir() . '/00-default-deny.conf';
+
         return [
             'available' => self::available(),
             'conf_dir' => self::confDir(),
             'upstream_host' => self::upstreamHost(),
+            'default_deny' => is_file($denyFile),
             'vhosts' => array_column($vhosts, 'file'),
             'routes' => $vhosts,
             'count' => count($vhosts),
