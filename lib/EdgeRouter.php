@@ -507,6 +507,7 @@ NGINX;
         proxy_redirect ~^https?://([^:]+):\\d+(/.*)?\$ \$scheme://\$1\$2;
         proxy_read_timeout 300s;
         proxy_send_timeout 300s;
+        client_max_body_size 128m;
         proxy_buffering off;
     }
 }

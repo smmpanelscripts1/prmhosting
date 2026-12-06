@@ -3,7 +3,7 @@ info:
   identifier: "prmhosting"
   description: "Domain, SSL, WordPress, zamanlanmış görevler, güvenlik duvarı, günlükler ve Composer yönetimi."
   flags: ""
-  version: "1.6.1"
+  version: "1.6.2"
   target: "beta-2026-08"
   author: "Peto"
   icon: "icon.jpg"
